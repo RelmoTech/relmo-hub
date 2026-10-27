@@ -13,6 +13,7 @@ import { Brainstorm } from '@/pages/Brainstorm'
 import { Prospection } from '@/pages/Prospection'
 import { ReservationRobot } from '@/pages/ReservationRobot'
 import { CoachingUltra } from '@/pages/CoachingUltra'
+import { Templates } from '@/pages/Templates'
 import { Login } from '@/pages/Login'
 import { ActivityFilterContext } from '@/hooks/useActivityFilter'
 import { LanguageContext } from '@/hooks/useLanguage'
@@ -60,6 +61,7 @@ export default function App() {
               <Route path="/prospection-maroc" element={<Prospection tableName="prospects_maroc" title="Prospection Maroc" />} />
               <Route path="/reservations" element={<ReservationRobot />} />
               <Route path="/coaching" element={<CoachingUltra />} />
+              <Route path="/templates" element={<Templates />} />
               <Route path="/instellingen" element={<Instellingen />} />
             </Route>
           </Routes>

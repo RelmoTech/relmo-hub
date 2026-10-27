@@ -99,6 +99,18 @@ export interface Reservation {
   created_at: string
 }
 
+export interface EmailTemplate {
+  id: string
+  name: string
+  category: string
+  language: 'nl' | 'fr' | 'en'
+  subject: string
+  body: string
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
 export interface CoachingAction {
   id: string
   week: number

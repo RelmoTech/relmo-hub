@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import type { Activity, Project, Todo, Transaction, Invoice, Category, SupplierCategory, FixedCostTemplate, Prospect, Reservation, Domein, CoachingAction } from '@/types'
+import type { Activity, Project, Todo, Transaction, Invoice, Category, SupplierCategory, FixedCostTemplate, Prospect, Reservation, Domein, CoachingAction, EmailTemplate } from '@/types'
 
 export function useActivities() {
   const [activities, setActivities] = useState<Activity[]>([])
@@ -370,4 +370,51 @@ export function useCoachingActions() {
   }
 
   return { actions, loading, upsert, toggle, remove, bulkInsert, refetch: fetch }
+}
+
+export function useEmailTemplates() {
+  const [templates, setTemplates] = useState<EmailTemplate[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const fetch = useCallback(async () => {
+    setLoading(true)
+    const { data } = await supabase
+      .from('email_templates')
+      .select('*')
+      .order('sort_order', { ascending: true })
+    setTemplates(data || [])
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { fetch() }, [fetch])
+
+  const upsert = async (template: Partial<EmailTemplate>): Promise<EmailTemplate | null> => {
+    const now = new Date().toISOString()
+    if (template.id) {
+      const { data } = await supabase
+        .from('email_templates')
+        .update({ ...template, updated_at: now })
+        .eq('id', template.id)
+        .select()
+        .single()
+      await fetch()
+      return data as EmailTemplate | null
+    } else {
+      const sort_order = templates.length + 1
+      const { data } = await supabase
+        .from('email_templates')
+        .insert({ ...template, sort_order, created_at: now, updated_at: now })
+        .select()
+        .single()
+      await fetch()
+      return data as EmailTemplate | null
+    }
+  }
+
+  const remove = async (id: string) => {
+    await supabase.from('email_templates').delete().eq('id', id)
+    fetch()
+  }
+
+  return { templates, loading, upsert, remove, refetch: fetch }
 }
