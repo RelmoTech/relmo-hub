@@ -114,34 +114,30 @@ export function Financien() {
     return Array.from(map, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
   }, [filtered])
 
+  const [breakdownMonth, setBreakdownMonth] = useState(() => format(now, 'yyyy-MM'))
+
+  const breakdownMonths = useMemo(() =>
+    Array.from({ length: 6 }, (_, i) => {
+      const m = subMonths(now, 5 - i)
+      return { value: format(m, 'yyyy-MM'), label: format(m, 'MMM yy', { locale }) }
+    }), [lang])
+
   const categoryMonthlyData = useMemo(() => {
-    const months6 = Array.from({ length: 6 }, (_, i) => subMonths(now, 5 - i))
-    const expCatSet = new Set<string>()
-    const incCatSet = new Set<string>()
-    catFiltered.forEach(tx => {
-      if (tx.category) {
-        if (tx.amount < 0) expCatSet.add(tx.category)
-        else incCatSet.add(tx.category)
-      }
-    })
-    const buildMatrix = (cats: Set<string>, isIncome: boolean) =>
-      Array.from(cats).map(cat => ({
-        category: cat,
-        totals: months6.map(month => {
-          const ms = startOfMonth(month)
-          const me = endOfMonth(month)
-          return catFiltered
-            .filter(tx => tx.category === cat && (isIncome ? tx.amount > 0 : tx.amount < 0))
-            .filter(tx => { const d = new Date(tx.date); return d >= ms && d <= me })
-            .reduce((s, tx) => s + Math.abs(tx.amount), 0)
-        }),
-      })).sort((a, b) => b.totals.reduce((s, v) => s + v, 0) - a.totals.reduce((s, v) => s + v, 0))
-    return {
-      monthLabels: months6.map(m => format(m, 'MMM yy', { locale })),
-      income: buildMatrix(incCatSet, true),
-      expenses: buildMatrix(expCatSet, false),
+    const ms = startOfMonth(new Date(breakdownMonth + '-01'))
+    const me = endOfMonth(ms)
+    const txsInMonth = catFiltered.filter(tx => { const d = new Date(tx.date); return d >= ms && d <= me })
+
+    const buildRows = (isIncome: boolean) => {
+      const map = new Map<string, number>()
+      txsInMonth.filter(tx => isIncome ? tx.amount > 0 : tx.amount < 0).forEach(tx => {
+        const cat = tx.category || 'Andere'
+        map.set(cat, (map.get(cat) || 0) + Math.abs(tx.amount))
+      })
+      return Array.from(map, ([category, total]) => ({ category, total }))
+        .sort((a, b) => b.total - a.total)
     }
-  }, [catFiltered, lang])
+    return { income: buildRows(true), expenses: buildRows(false) }
+  }, [catFiltered, breakdownMonth])
 
   const handleSubmit = async () => {
     const amt = parseFloat(form.amount.replace(',', '.'))
@@ -362,73 +358,64 @@ export function Financien() {
         </div>
 
         {/* Monthly breakdown per category */}
-        {categoryMonthlyData.income.length > 0 && (
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
-            <h3 className="text-sm font-semibold mb-3">Inkomsten per categorie / maand</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-slate-500 border-b dark:border-slate-700">
-                    <th className="pb-2 pr-4 whitespace-nowrap">{t('category')}</th>
-                    {categoryMonthlyData.monthLabels.map(m => (
-                      <th key={m} className="pb-2 text-right whitespace-nowrap px-2">{m}</th>
-                    ))}
-                    <th className="pb-2 text-right px-2 font-semibold">Totaal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {categoryMonthlyData.income.map(row => (
-                    <tr key={row.category} className="border-b dark:border-slate-700/50">
-                      <td className="py-2 pr-4 whitespace-nowrap">{row.category}</td>
-                      {row.totals.map((v, i) => (
-                        <td key={i} className={`py-2 text-right px-2 ${v > 0 ? 'text-emerald-500' : 'text-slate-400'}`}>
-                          {v > 0 ? formatCurrency(v) : '—'}
-                        </td>
-                      ))}
-                      <td className="py-2 text-right px-2 font-semibold text-emerald-500">
-                        {formatCurrency(row.totals.reduce((s, v) => s + v, 0))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <h3 className="text-sm font-semibold">Overzicht per categorie</h3>
+            <div className="flex gap-1 flex-wrap">
+              {breakdownMonths.map(m => (
+                <button
+                  key={m.value}
+                  onClick={() => setBreakdownMonth(m.value)}
+                  className={`px-3 py-1 text-xs rounded-full transition-colors ${breakdownMonth === m.value ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
           </div>
-        )}
 
-        {categoryMonthlyData.expenses.length > 0 && (
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
-            <h3 className="text-sm font-semibold mb-3">Uitgaven per categorie / maand</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-slate-500 border-b dark:border-slate-700">
-                    <th className="pb-2 pr-4 whitespace-nowrap">{t('category')}</th>
-                    {categoryMonthlyData.monthLabels.map(m => (
-                      <th key={m} className="pb-2 text-right whitespace-nowrap px-2">{m}</th>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <p className="text-xs text-slate-500 mb-2 font-medium">Inkomsten</p>
+              {categoryMonthlyData.income.length > 0 ? (
+                <table className="w-full text-sm">
+                  <tbody>
+                    {categoryMonthlyData.income.map(row => (
+                      <tr key={row.category} className="border-b dark:border-slate-700/50">
+                        <td className="py-1.5">{row.category}</td>
+                        <td className="py-1.5 text-right text-emerald-500 font-medium">{formatCurrency(row.total)}</td>
+                      </tr>
                     ))}
-                    <th className="pb-2 text-right px-2 font-semibold">Totaal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {categoryMonthlyData.expenses.map(row => (
-                    <tr key={row.category} className="border-b dark:border-slate-700/50">
-                      <td className="py-2 pr-4 whitespace-nowrap">{row.category}</td>
-                      {row.totals.map((v, i) => (
-                        <td key={i} className={`py-2 text-right px-2 ${v > 0 ? 'text-red-500' : 'text-slate-400'}`}>
-                          {v > 0 ? formatCurrency(-v) : '—'}
-                        </td>
-                      ))}
-                      <td className="py-2 text-right px-2 font-semibold text-red-500">
-                        {formatCurrency(-row.totals.reduce((s, v) => s + v, 0))}
-                      </td>
+                    <tr className="font-semibold">
+                      <td className="pt-2">Totaal</td>
+                      <td className="pt-2 text-right text-emerald-600">{formatCurrency(categoryMonthlyData.income.reduce((s, r) => s + r.total, 0))}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              ) : <p className="text-sm text-slate-400 py-4">{t('noData')}</p>}
+            </div>
+
+            <div>
+              <p className="text-xs text-slate-500 mb-2 font-medium">Uitgaven</p>
+              {categoryMonthlyData.expenses.length > 0 ? (
+                <table className="w-full text-sm">
+                  <tbody>
+                    {categoryMonthlyData.expenses.map(row => (
+                      <tr key={row.category} className="border-b dark:border-slate-700/50">
+                        <td className="py-1.5">{row.category}</td>
+                        <td className="py-1.5 text-right text-red-500 font-medium">{formatCurrency(-row.total)}</td>
+                      </tr>
+                    ))}
+                    <tr className="font-semibold">
+                      <td className="pt-2">Totaal</td>
+                      <td className="pt-2 text-right text-red-600">{formatCurrency(-categoryMonthlyData.expenses.reduce((s, r) => s + r.total, 0))}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              ) : <p className="text-sm text-slate-400 py-4">{t('noData')}</p>}
             </div>
           </div>
-        )}
+        </div>
       </div>
       )}
 
