@@ -355,10 +355,9 @@ export function Financien() {
               </table>
             </div>
           </div>
-        </div>
 
-        {/* Monthly breakdown per category */}
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-4">
+          {/* Monthly breakdown per category */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <h3 className="text-sm font-semibold">Overzicht per categorie</h3>
             <div className="flex gap-1 flex-wrap">
