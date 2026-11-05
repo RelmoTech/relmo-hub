@@ -420,6 +420,7 @@ export function Financien() {
       )}
 
       {tab === 'transacties' && (
+
         <div className="space-y-4">
           <div className="flex flex-wrap gap-3">
             <div className="relative flex-1 min-w-[200px]">
