@@ -114,6 +114,35 @@ export function Financien() {
     return Array.from(map, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
   }, [filtered])
 
+  const categoryMonthlyData = useMemo(() => {
+    const months6 = Array.from({ length: 6 }, (_, i) => subMonths(now, 5 - i))
+    const expCatSet = new Set<string>()
+    const incCatSet = new Set<string>()
+    catFiltered.forEach(tx => {
+      if (tx.category) {
+        if (tx.amount < 0) expCatSet.add(tx.category)
+        else incCatSet.add(tx.category)
+      }
+    })
+    const buildMatrix = (cats: Set<string>, isIncome: boolean) =>
+      Array.from(cats).map(cat => ({
+        category: cat,
+        totals: months6.map(month => {
+          const ms = startOfMonth(month)
+          const me = endOfMonth(month)
+          return catFiltered
+            .filter(tx => tx.category === cat && (isIncome ? tx.amount > 0 : tx.amount < 0))
+            .filter(tx => { const d = new Date(tx.date); return d >= ms && d <= me })
+            .reduce((s, tx) => s + Math.abs(tx.amount), 0)
+        }),
+      })).sort((a, b) => b.totals.reduce((s, v) => s + v, 0) - a.totals.reduce((s, v) => s + v, 0))
+    return {
+      monthLabels: months6.map(m => format(m, 'MMM yy', { locale })),
+      income: buildMatrix(incCatSet, true),
+      expenses: buildMatrix(expCatSet, false),
+    }
+  }, [catFiltered, lang])
+
   const handleSubmit = async () => {
     const amt = parseFloat(form.amount.replace(',', '.'))
     if (!form.date || isNaN(amt)) return
@@ -331,6 +360,76 @@ export function Financien() {
             </div>
           </div>
         </div>
+
+        {/* Monthly breakdown per category */}
+        {categoryMonthlyData.income.length > 0 && (
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+            <h3 className="text-sm font-semibold mb-3">Inkomsten per categorie / maand</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-slate-500 border-b dark:border-slate-700">
+                    <th className="pb-2 pr-4 whitespace-nowrap">{t('category')}</th>
+                    {categoryMonthlyData.monthLabels.map(m => (
+                      <th key={m} className="pb-2 text-right whitespace-nowrap px-2">{m}</th>
+                    ))}
+                    <th className="pb-2 text-right px-2 font-semibold">Totaal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoryMonthlyData.income.map(row => (
+                    <tr key={row.category} className="border-b dark:border-slate-700/50">
+                      <td className="py-2 pr-4 whitespace-nowrap">{row.category}</td>
+                      {row.totals.map((v, i) => (
+                        <td key={i} className={`py-2 text-right px-2 ${v > 0 ? 'text-emerald-500' : 'text-slate-400'}`}>
+                          {v > 0 ? formatCurrency(v) : '—'}
+                        </td>
+                      ))}
+                      <td className="py-2 text-right px-2 font-semibold text-emerald-500">
+                        {formatCurrency(row.totals.reduce((s, v) => s + v, 0))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {categoryMonthlyData.expenses.length > 0 && (
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+            <h3 className="text-sm font-semibold mb-3">Uitgaven per categorie / maand</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-slate-500 border-b dark:border-slate-700">
+                    <th className="pb-2 pr-4 whitespace-nowrap">{t('category')}</th>
+                    {categoryMonthlyData.monthLabels.map(m => (
+                      <th key={m} className="pb-2 text-right whitespace-nowrap px-2">{m}</th>
+                    ))}
+                    <th className="pb-2 text-right px-2 font-semibold">Totaal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoryMonthlyData.expenses.map(row => (
+                    <tr key={row.category} className="border-b dark:border-slate-700/50">
+                      <td className="py-2 pr-4 whitespace-nowrap">{row.category}</td>
+                      {row.totals.map((v, i) => (
+                        <td key={i} className={`py-2 text-right px-2 ${v > 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                          {v > 0 ? formatCurrency(-v) : '—'}
+                        </td>
+                      ))}
+                      <td className="py-2 text-right px-2 font-semibold text-red-500">
+                        {formatCurrency(-row.totals.reduce((s, v) => s + v, 0))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
       )}
 
       {tab === 'transacties' && (
