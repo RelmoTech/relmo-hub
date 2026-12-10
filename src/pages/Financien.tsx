@@ -117,8 +117,8 @@ export function Financien() {
   const [breakdownMonth, setBreakdownMonth] = useState(() => format(now, 'yyyy-MM'))
 
   const breakdownMonths = useMemo(() =>
-    Array.from({ length: 6 }, (_, i) => {
-      const m = subMonths(now, 5 - i)
+    Array.from({ length: 12 }, (_, i) => {
+      const m = subMonths(now, 6 - i) // 6 maanden terug t/m 5 maanden vooruit
       return { value: format(m, 'yyyy-MM'), label: format(m, 'MMM yy', { locale }) }
     }), [lang])
 
@@ -163,10 +163,14 @@ export function Financien() {
   ]
 
   const currentYear = now.getFullYear()
+  const nextYear = currentYear + 1
   const months = [
-    [`${currentYear}-01`, t('jan')], [`${currentYear}-02`, t('feb')], [`${currentYear}-03`, t('mar')], [`${currentYear}-04`, t('apr')],
-    [`${currentYear}-05`, t('may')], [`${currentYear}-06`, t('jun')], [`${currentYear}-07`, t('jul')], [`${currentYear}-08`, t('aug')],
-    [`${currentYear}-09`, t('sep')], [`${currentYear}-10`, t('oct')], [`${currentYear}-11`, t('nov')], [`${currentYear}-12`, t('dec')],
+    [`${currentYear}-01`, `${t('jan')} ${currentYear}`], [`${currentYear}-02`, `${t('feb')} ${currentYear}`], [`${currentYear}-03`, `${t('mar')} ${currentYear}`], [`${currentYear}-04`, `${t('apr')} ${currentYear}`],
+    [`${currentYear}-05`, `${t('may')} ${currentYear}`], [`${currentYear}-06`, `${t('jun')} ${currentYear}`], [`${currentYear}-07`, `${t('jul')} ${currentYear}`], [`${currentYear}-08`, `${t('aug')} ${currentYear}`],
+    [`${currentYear}-09`, `${t('sep')} ${currentYear}`], [`${currentYear}-10`, `${t('oct')} ${currentYear}`], [`${currentYear}-11`, `${t('nov')} ${currentYear}`], [`${currentYear}-12`, `${t('dec')} ${currentYear}`],
+    [`${nextYear}-01`, `${t('jan')} ${nextYear}`], [`${nextYear}-02`, `${t('feb')} ${nextYear}`], [`${nextYear}-03`, `${t('mar')} ${nextYear}`], [`${nextYear}-04`, `${t('apr')} ${nextYear}`],
+    [`${nextYear}-05`, `${t('may')} ${nextYear}`], [`${nextYear}-06`, `${t('jun')} ${nextYear}`], [`${nextYear}-07`, `${t('jul')} ${nextYear}`], [`${nextYear}-08`, `${t('aug')} ${nextYear}`],
+    [`${nextYear}-09`, `${t('sep')} ${nextYear}`], [`${nextYear}-10`, `${t('oct')} ${nextYear}`], [`${nextYear}-11`, `${t('nov')} ${nextYear}`], [`${nextYear}-12`, `${t('dec')} ${nextYear}`],
   ]
 
   const currentCategories = form.txType === 'uitgave' ? expenseCategories : incomeCategories
