@@ -72,7 +72,7 @@ export function ReservationRobot() {
   const past = reservations.filter(r => (r.datum ?? '') < todayStr).reverse()
 
   // Maandoverzicht per jaar
-  const statsYear = today.getFullYear()
+  const [statsYear, setStatsYear] = useState(today.getFullYear())
   const monthlyStats = useMemo(() => {
     return Array.from({ length: 12 }, (_, i) => {
       const prefix = `${statsYear}-${pad(i + 1)}`
@@ -84,8 +84,9 @@ export function ReservationRobot() {
   }, [reservations, statsYear])
 
   const totalYear = monthlyStats.reduce((s, m) => s + m.inkomen, 0)
-  const thisMonthIncome = monthlyStats[today.getMonth()].inkomen
-  const thisMonthCount = monthlyStats[today.getMonth()].count
+  const isCurrentYear = statsYear === today.getFullYear()
+  const thisMonthIncome = isCurrentYear ? monthlyStats[today.getMonth()].inkomen : 0
+  const thisMonthCount = isCurrentYear ? monthlyStats[today.getMonth()].count : 0
 
   return (
     <div className="space-y-6">
@@ -107,9 +108,14 @@ export function ReservationRobot() {
       {/* Stats view */}
       {view === 'stats' && (
         <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <button onClick={() => setStatsYear(y => y - 1)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronLeft size={16} /></button>
+            <span className="font-semibold text-sm w-12 text-center">{statsYear}</span>
+            <button onClick={() => setStatsYear(y => y + 1)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronRight size={16} /></button>
+          </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-xs text-slate-400 mb-1">Deze maand</div>
+              <div className="text-xs text-slate-400 mb-1">{isCurrentYear ? 'Deze maand' : MONTHS_SHORT[today.getMonth()]}</div>
               <div className="text-2xl font-bold text-emerald-500">{fmt(thisMonthIncome)}</div>
               <div className="text-xs text-slate-400 mt-1">{thisMonthCount} reservatie{thisMonthCount !== 1 ? 's' : ''}</div>
             </div>
@@ -146,7 +152,7 @@ export function ReservationRobot() {
               </thead>
               <tbody>
                 {monthlyStats.map((m, i) => (
-                  <tr key={i} className={`border-b dark:border-slate-700/50 ${i === today.getMonth() ? 'bg-blue-50 dark:bg-blue-900/10' : ''}`}>
+                  <tr key={i} className={`border-b dark:border-slate-700/50 ${isCurrentYear && i === today.getMonth() ? 'bg-blue-50 dark:bg-blue-900/10' : ''}`}>
                     <td className="px-4 py-2.5 font-medium">{MONTHS[i]}</td>
                     <td className="px-4 py-2.5 text-slate-500">{m.count}</td>
                     <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">{m.inkomen > 0 ? fmt(m.inkomen) : '-'}</td>
